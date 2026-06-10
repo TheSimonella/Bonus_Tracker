@@ -1,9 +1,349 @@
 # Codex Build Brief: Bank Bonus Tracker Lite + Pro
 
 ## Objective
-Build this repository into a Gumroad-ready bank bonus tracking product. The product should help users track checking, savings, and business bank account bonuses from research/application through requirements, payout, and safe account closure.
+Build this repo into a Gumroad-ready product for tracking bank account bonuses. The product should help users manage checking, savings, and business bank bonuses from research/application through requirements, payout, and safe account closure.
 
-This is not a generic budgeting or finance app. It is a focused bank bonus execution system.
+This is not a budgeting app, not a bank-linking app, and not a scraped offer database. It is a focused bank bonus execution system.
 
-## Product Strategy
-Create one codebase that supports two sell
+## Product Editions
+Build one codebase that supports two sellable tiers.
+
+### Bank Bonus Tracker Lite
+Starter version for free or low-cost Gumroad distribution.
+
+Required:
+- Local app or simple local UI
+- Add/edit/delete bonus records
+- Basic dashboard
+- CSV import/export
+- Sample data
+- Buyer-facing quick-start instructions
+
+### Bank Bonus Tracker Pro
+Main paid Gumroad product.
+
+Required:
+- Full bonus tracker
+- Requirement/deadline tracker
+- Profit and fee dashboard
+- Account history tracker
+- Offer watchlist
+- CSV exports
+- XLSX workbook export with multiple tabs
+- Gumroad package folder with buyer docs
+- Clear privacy/disclaimer language
+
+## Core User Workflow
+The app should support this workflow:
+
+1. User finds a bank bonus offer from their own research.
+2. User enters the bank, account, bonus amount, source links, and terms summary.
+3. User records all requirements: direct deposit, minimum balance, debit transactions, fee waiver, hold period, payout window, closure rule.
+4. Tracker surfaces upcoming deadlines and next actions.
+5. User marks requirements complete.
+6. User tracks expected vs actual payout.
+7. User records when the account is safe to close.
+8. User keeps account history for future eligibility/re-churning.
+
+## Data Model
+Implement a persistent local data model for bonus offers with these fields:
+
+- id
+- bank_name
+- account_name
+- account_type: checking, savings, business checking, business savings, other
+- personal_or_business
+- bonus_amount
+- state_eligibility
+- application_date
+- approval_date
+- open_date
+- funding_amount
+- direct_deposit_required
+- direct_deposit_amount
+- direct_deposit_deadline
+- minimum_balance_required
+- minimum_balance_amount
+- minimum_balance_start_date
+- minimum_balance_end_date
+- debit_transactions_required
+- debit_transaction_count
+- monthly_fee
+- fee_waiver_method
+- fees_paid
+- early_closure_fee
+- expected_payout_date
+- actual_payout_date
+- bonus_received_date
+- earliest_safe_close_date
+- actual_close_date
+- status
+- source_url
+- official_bank_url
+- last_reviewed_date
+- notes
+
+Use optional dates and decimal-safe money handling.
+
+## Status Values
+Use these statuses exactly:
+
+- Researching
+- Applied
+- Approved
+- Requirements in progress
+- Requirements complete
+- Waiting for payout
+- Bonus received
+- Safe to close
+- Closed
+- Skipped / ineligible
+
+## Requirement Tasks
+Model requirements as separate tasks tied to a bonus offer.
+
+Fields:
+- id
+- bonus_id
+- bank_name
+- requirement_type
+- requirement_description
+- due_date
+- completed_date
+- status
+- notes
+
+Requirement types should include:
+- Direct deposit
+- Minimum balance
+- Debit transaction
+- Fee waiver
+- Hold period
+- Payout check
+- Closure eligibility
+- Manual review
+
+## Dashboard Requirements
+The dashboard should show:
+
+- Total expected bonuses
+- Total received bonuses
+- Total fees paid
+- Estimated net profit
+- Cash currently tied up
+- Requirements due within 7 days
+- Requirements due within 30 days
+- Expected payouts this month
+- Accounts eligible to close
+- Offers needing review
+- Active offers by status
+- Next actions list
+
+## App/UI Requirements
+Keep the first version simple and local-first. Streamlit is acceptable if it is the fastest clean option.
+
+The user should be able to:
+- Add a bonus
+- Edit a bonus
+- Delete a bonus
+- View all active bonuses
+- Filter by status, bank, account type, and due date
+- Add requirements to a bonus
+- Mark requirements complete
+- View dashboard metrics
+- View deadline calendar/list
+- Export CSV files
+- Export a polished XLSX workbook
+
+Do not add bank login, Plaid, password storage, scraping, or cloud sync.
+
+## Export Requirements
+Create customer-facing exports, not raw dumps.
+
+### CSV exports
+Generate:
+- active_bonuses.csv
+- requirements.csv
+- offer_watchlist.csv
+- account_history.csv
+
+### XLSX Pro export
+Generate a formatted workbook using openpyxl or equivalent.
+
+Workbook tabs:
+- Dashboard
+- Active Bonuses
+- Requirements
+- Deadlines
+- Profit Summary
+- Offer Watchlist
+- Account History
+- Settings
+
+Format the workbook with:
+- readable headers
+- frozen panes
+- adjusted column widths
+- status dropdown/options if practical
+- simple dashboard summary
+- sample rows when generating template mode
+
+## Gumroad Package
+Create a `gumroad_package/` folder that can be zipped and uploaded to Gumroad.
+
+Required files:
+- README_BUYER.md
+- DISCLAIMER.md
+- monthly_review_checklist.md
+- glossary.md
+- sample_data.csv
+- bank_bonus_tracker_template.xlsx, generated by the app/export script if possible
+- bank_bonus_tracker_template.csv
+
+## Buyer Documentation
+Write documentation for normal nontechnical buyers.
+
+### README_BUYER.md
+Include:
+- What the product is
+- Who it is for
+- How to start in 10 minutes
+- How to add a new bonus
+- How to add requirements
+- How to review upcoming deadlines
+- How to track payouts
+- How to use source links
+- How to export data
+- What not to store in the tracker
+
+### DISCLAIMER.md
+Include:
+- Not financial advice
+- Not legal advice
+- Not tax advice
+- Offers change frequently
+- Users must verify all terms directly with the bank
+- No affiliation with any bank or third-party deal website
+- Do not store passwords, SSNs, full account numbers, routing numbers, or login credentials
+
+### monthly_review_checklist.md
+Include:
+- Review upcoming requirements
+- Check direct deposits
+- Check fee waiver status
+- Verify expected payout dates
+- Update received bonuses
+- Check accounts eligible to close
+- Review old offers for future eligibility
+- Save screenshots/terms separately if desired
+
+### glossary.md
+Define:
+- Direct deposit requirement
+- Minimum balance requirement
+- Monthly maintenance fee
+- Fee waiver
+- Early closure fee
+- Bonus payout window
+- Household restriction
+- Business checking bonus
+- Re-churn eligibility
+- Source link
+
+## Third-Party Content Rule
+Do not package copied/scraped third-party offer databases, comments, tables, or articles.
+
+The product may include:
+- source URL fields
+- official bank URL fields
+- user-entered offer data
+- fake/sample demo rows
+
+The product should help users track offers they find. It should not resell another website’s offer data.
+
+## Repo Structure
+Create or adapt to this structure:
+
+```text
+Bonus_Tracker/
+  README.md
+  requirements.txt
+  .gitignore
+  src/
+    app.py
+    models.py
+    storage.py
+    calculations.py
+    export.py
+    sample_data.py
+  data/
+    sample_bonus_data.csv
+  gumroad_package/
+    README_BUYER.md
+    DISCLAIMER.md
+    monthly_review_checklist.md
+    glossary.md
+    sample_data.csv
+  docs/
+    product_strategy.md
+    gumroad_listing_draft.md
+    roadmap.md
+```
+
+If existing files already provide similar functionality, preserve and improve them instead of replacing blindly.
+
+## Implementation Plan
+
+### Phase 1: Product foundation
+- Set up clean repo structure
+- Add requirements.txt
+- Add data model
+- Add local storage
+- Add sample data
+- Add README with setup/run instructions
+
+### Phase 2: Lite tracker
+- Implement add/edit/delete records
+- Implement basic dashboard
+- Implement CSV import/export
+- Include sample dataset
+- Add quick-start docs
+
+### Phase 3: Pro tracker
+- Add requirement task model
+- Add deadline view
+- Add profit calculations
+- Add account history
+- Add offer watchlist
+- Add polished XLSX export
+- Add Gumroad package docs
+
+### Phase 4: Packaging polish
+- Add script or command to generate Gumroad package
+- Add sample filled tracker export
+- Add template workbook export
+- Improve README for buyers and developers
+- Confirm no sensitive data or copied third-party content is included
+
+## Acceptance Criteria
+The task is complete when:
+
+- App runs locally from documented setup instructions
+- User can create, edit, delete, and list bonus offers
+- User can create and complete requirement tasks
+- Dashboard shows key summary metrics and next actions
+- CSV exports work
+- XLSX Pro export works or has a clear fallback if not feasible
+- Gumroad package folder exists and is buyer-ready
+- Buyer docs are plain-English and complete
+- Disclaimer/privacy warnings are included
+- Sample data is included and fake/demo only
+- README explains Lite vs Pro
+- No third-party scraped database is bundled
+
+## Product Philosophy
+Make it practical, clean, trustworthy, and boring in the best way.
+
+The buyer should feel: “This helps me avoid missing deadlines, fees, payout dates, and closure windows while tracking bank bonuses.”
+
+Avoid hype. Avoid guaranteed-income language. Avoid guru-style copy. Build a useful tracker first.
