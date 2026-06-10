@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}{% if offer %}Edit Offer — {{ offer.bank_name }}{% else %}Add Offer{% endif %} — Bank Bonus Tracker{% endblock %}
+
+{% block content %}
+<section>
+    <h1>{% if offer %}Edit Offer: {{ offer.bank_name }} — {{ offer.product_name }}{% else %}Add New Offer{% endif %}</h1>
+    <a href="{{ url_for('offers.index') }}" class="muted">← Back to Catalog</a>
+
+    <form method="POST" style="max-width: 800px; margin-top: 20px;">
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Identity & Amount</legend>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="bank_name">Bank Name *</label>
+                    <input type="text" id="bank_name" name="bank_name" value="{{ offer.bank_name if offer else '' }}" required>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="product_name">Product Name *</label>
+                    <input type="text" id="product_name" name="product_name" value="{{ offer.product_name if offer else '' }}" required>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="bonus_amount">Bonus Amount ($) *</label>
+                    <input type="number" id="bonus_amount" name="bonus_amount" step="0.01" value="{{ offer.bonus_amount if offer else '' }}" required>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="account_type">Account Type *</label>
+                    <select id="account_type" name="account_type" required>
+                        {% for type in account_types %}
+                        <option value="{{ type }}" {% if offer and offer.account_type == type %}selected{% endif %}>
+                            {{ type|replace('_', ' ')|title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Direct Deposit Requirements</legend>
+            <label style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                <input type="checkbox" id="direct_deposit_required" name="direct_deposit_required" value="y" {% if offer and offer.direct_deposit_required %}checked{% endif %} onchange="toggleDDFields()">
+                Direct Deposit Required
+            </label>
+
+            <div id="dd-fields" style="display: {% if offer and offer.direct_deposit_required %}block{% else %}none{% endif %};">
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="dd_amount_required">Total DD Amount Required ($)</label>
+                        <input type="number" id="dd_amount_required" name="dd_amount_required" step="0.01" value="{{ offer.dd_amount_required if offer and offer.dd_amount_required is not none else '' }}">
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="dd_count_required">Number of DDs Required</label>
+                        <input type="number" id="dd_count_required" name="dd_count_required" value="{{ offer.dd_count_required if offer and offer.dd_count_required is not none else '' }}">
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Other Requirements</legend>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="min_balance_required">Min Balance Required ($)</label>
+                    <input type="number" id="min_balance_required" name="min_balance_required" step="0.01" value="{{ offer.min_balance_required if offer and offer.min_balance_required is not none else '' }}">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="min_balance_hold_days">Min Balance Hold Days</label>
+                    <input type="number" id="min_balance_hold_days" name="min_balance_hold_days" value="{{ offer.min_balance_hold_days if offer and offer.min_balance_hold_days is not none else '' }}">
+                </div>
+            </div>
+            <div style="margin-top: 12px;">
+                <label for="debit_transactions_required">Debit Transactions Required (Count)</label>
+                <input type="number" id="debit_transactions_required" name="debit_transactions_required" value="{{ offer.debit_transactions_required if offer and offer.debit_transactions_required is not none else '' }}">
+            </div>
+        </fieldset>
+
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Timing Windows (Days)</legend>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 150px;">
+                    <label for="requirement_window_days">Requirement Window (Days)</label>
+                    <input type="number" id="requirement_window_days" name="requirement_window_days" value="{{ offer.requirement_window_days if offer and offer.requirement_window_days is not none else '90' }}">
+                </div>
+                <div style="flex: 1; min-width: 150px;">
+                    <label for="bonus_payout_days">Bonus Payout Window (Days)</label>
+                    <input type="number" id="bonus_payout_days" name="bonus_payout_days" value="{{ offer.bonus_payout_days if offer and offer.bonus_payout_days is not none else '30' }}">
+                </div>
+                <div style="flex: 1; min-width: 150px;">
+                    <label for="early_close_clawback_days">Early Close Clawback Window (Days)</label>
+                    <input type="number" id="early_close_clawback_days" name="early_close_clawback_days" value="{{ offer.early_close_clawback_days if offer and offer.early_close_clawback_days is not none else '180' }}">
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Fees & Waivers</legend>
+            <label for="monthly_fee">Monthly Fee ($)</label>
+            <input type="number" id="monthly_fee" name="monthly_fee" step="0.01" value="{{ offer.monthly_fee if offer and offer.monthly_fee is not none else '' }}">
+
+            <label for="fee_waiver_notes">Fee Waiver Notes</label>
+            <textarea id="fee_waiver_notes" name="fee_waiver_notes">{{ offer.fee_waiver_notes if offer and offer.fee_waiver_notes else '' }}</textarea>
+        </fieldset>
+
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Eligibility, Churning & Priority</legend>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="credit_pull_type">Credit Pull Type</label>
+                    <select id="credit_pull_type" name="credit_pull_type">
+                        {% for pull in credit_pull_types %}
+                        <option value="{{ pull }}" {% if offer and offer.credit_pull_type == pull %}selected{% endif %}>
+                            {{ pull|title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="my_priority">My Priority (1-5)</label>
+                    <input type="number" id="my_priority" name="my_priority" min="1" max="5" value="{{ offer.my_priority if offer else '3' }}">
+                </div>
+            </div>
+
+            <label style="display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; margin-bottom: 12px;">
+                <input type="checkbox" id="chexsystems_sensitive" name="chexsystems_sensitive" value="y" {% if offer and offer.chexsystems_sensitive %}checked{% endif %}>
+                ChexSystems Sensitive
+            </label>
+
+            <label style="display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; margin-bottom: 12px; margin-left: 20px;">
+                <input type="checkbox" id="is_referral" name="is_referral" value="y" {% if offer and offer.is_referral %}checked{% endif %}>
+                Referral Bonus
+            </label>
+
+            <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="states_eligible">States Eligible (comma separated, or 'ALL')</label>
+                    <input type="text" id="states_eligible" name="states_eligible" value="{{ offer.states_eligible if offer else 'ALL' }}">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label for="states_excluded">States Excluded (comma separated)</label>
+                    <input type="text" id="states_excluded" name="states_excluded" value="{{ offer.states_excluded if offer and offer.states_excluded else '' }}">
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid #eee; margin-top: 16px; padding-top: 12px;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                    <input type="checkbox" id="churnable" name="churnable" value="y" {% if offer and offer.churnable %}checked{% endif %} onchange="toggleChurnFields()">
+                    Churnable Offer
+                </label>
+
+                <div id="churn-fields" style="display: {% if offer and offer.churnable %}block{% else %}none{% endif %};">
+                    <label for="churn_cooldown_months">Churn Cooldown (Months)</label>
+                    <input type="number" id="churn_cooldown_months" name="churn_cooldown_months" value="{{ offer.churn_cooldown_months if offer and offer.churn_cooldown_months is not none else '' }}">
+
+                    <label for="churn_rule_notes">Churn Rule Notes</label>
+                    <textarea id="churn_rule_notes" name="churn_rule_notes">{{ offer.churn_rule_notes if offer and offer.churn_rule_notes else '' }}</textarea>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">URLs & Notes</legend>
+            <label for="source_url">Source URL (DoC link)</label>
+            <input type="url" id="source_url" name="source_url" value="{{ offer.source_url if offer and offer.source_url else '' }}">
+
+            <label for="application_url">Application URL (Direct bank link)</label>
+            <input type="url" id="application_url" name="application_url" value="{{ offer.application_url if offer and offer.application_url else '' }}">
+
+            <label for="notes">General Offer Notes</label>
+            <textarea id="notes" name="notes">{{ offer.notes if offer and offer.notes else '' }}</textarea>
+        </fieldset>
+
+        {% if offer %}
+        <fieldset style="border: 1px solid #ccc; padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: bold; padding: 0 6px;">Verification</legend>
+            <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 12px;">
+                <div>
+                    <strong>Status:</strong>
+                    {% if offer.verification_status == 'verified' %}
+                        <span style="color: #4a4; font-weight: bold;">&#10003; Verified</span>
+                    {% elif offer.verification_status == 'discrepancy' %}
+                        <span style="color: #c44; font-weight: bold;">! Discrepancy &mdash; needs your review</span>
+                    {% elif offer.verification_status == 'stale' %}
+                        <span style="color: #d80; font-weight: bold;">~ Stale</span>
+                    {% else %}
+                        <span style="color: #888;">? Unverified</span>
+                    {% endif %}
+                </div>
+                <div class="muted">
+                    Last checked: {{ offer.last_verified_at.strftime('%Y-%m-%d %H:%M') if offer.last_verified_at else 'never' }}
+                </div>
+            </div>
+            {% if offer.verification_notes %}
+            <details>
+                <summary style="cursor: pointer; font-weight: bold;">Audit trail ({{ offer.verification_notes.count('\n') + 1 }} entries)</summary>
+                <pre style="font-size: 11px; background: #f5f5f5; padding: 8px; margin-top: 8px; white-space: pre-wrap; word-wrap: break-word;">{{ offer.verification_notes }}</pre>
+            </details>
+            {% else %}
+            <p class="muted">No discrepancies found. All structured fields match what was extracted from the notes.</p>
+            {% endif %}
+            <p class="muted" style="margin-top: 8px; font-size: 11px;">
+                To re-verify all offers, run: <code>python -m seeds.verify_offers</code>
+            </p>
+        </fieldset>
+        {% endif %}
+
+        <div style="margin-top: 20px; display: flex; gap: 12px;">
+            <input type="submit" value="{% if offer %}Save Changes{% else %}Add Offer{% endif %}">
+            <a href="{{ url_for('offers.index') }}"><button type="button" style="background: white;">Cancel</button></a>
+        </div>
+    </form>
+</section>
+
+<script>
+function toggleDDFields() {
+    var checkbox = document.getElementById('direct_deposit_required');
+    var fields = document.getElementById('dd-fields');
+    fields.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+function toggleChurnFields() {
+    var checkbox = document.getElementById('churnable');
+    var fields = document.getElementById('churn-fields');
+    fields.style.display = checkbox.checked ? 'block' : 'none';
+}
+</script>
+{% endblock %}

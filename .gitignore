@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask
+instance/
+.flaskenv
+.env
+
+# Database backups (keep elsewhere)
+backups/
+*.db.bak
+*.sqlite-journal
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Migrations: keep alembic config + versions, but not local state
+migrations/versions/__pycache__/

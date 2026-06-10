@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Offer Catalog — Bank Bonus Tracker{% endblock %}
+
+{% block content %}
+<section>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h1>Offer Catalog</h1>
+        <a href="{{ url_for('offers.add') }}"><button>+ Add Offer</button></a>
+    </div>
+
+    <!-- Filters and Settings Bar -->
+    <div class="filters">
+        <form method="GET" action="{{ url_for('offers.index') }}" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin: 0; width: 100%;">
+            <div>
+                <label for="state-select">State Eligibility:</label>
+                <select name="state" id="state-select" style="max-width: 100px;">
+                    {% for state in states %}
+                    <option value="{{ state }}" {% if state == current_state %}selected{% endif %}>{{ state }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label>Account Types:</label>
+                <div style="display: flex; gap: 8px; font-size: 13px; padding-top: 4px;">
+                    {% for type in account_types %}
+                    <label style="display: inline; margin: 0;">
+                        <input type="checkbox" name="account_type" value="{{ type }}" {% if type in selected_types %}checked{% endif %}>
+                        {{ type|replace('_', ' ')|title }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div>
+                <label for="dd-select">Direct Deposit:</label>
+                <select name="dd" id="dd-select" style="max-width: 100px;">
+                    <option value="either" {% if dd_filter == 'either' %}selected{% endif %}>Either</option>
+                    <option value="yes" {% if dd_filter == 'yes' %}selected{% endif %}>Required</option>
+                    <option value="no" {% if dd_filter == 'no' %}selected{% endif %}>Not Required</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="churnable-select">Churnable:</label>
+                <select name="churnable" id="churnable-select" style="max-width: 100px;">
+                    <option value="either" {% if churnable_filter == 'either' %}selected{% endif %}>Either</option>
+                    <option value="yes" {% if churnable_filter == 'yes' %}selected{% endif %}>Yes</option>
+                    <option value="no" {% if churnable_filter == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="active-select">Status:</label>
+                <select name="active" id="active-select" style="max-width: 100px;">
+                    <option value="true" {% if active_filter == 'true' %}selected{% endif %}>Active</option>
+                    <option value="false" {% if active_filter == 'false' %}selected{% endif %}>Inactive</option>
+                    <option value="all" {% if active_filter == 'all' %}selected{% endif %}>All</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="referral-select">Referrals:</label>
+                <select name="referral" id="referral-select" style="max-width: 130px;">
+                    <option value="exclude" {% if referral_filter == 'exclude' %}selected{% endif %}>Hide Referrals</option>
+                    <option value="include" {% if referral_filter == 'include' %}selected{% endif %}>Show Referrals</option>
+                    <option value="only" {% if referral_filter == 'only' %}selected{% endif %}>Only Referrals</option>
+                </select>
+            </div>
+
+            <div>
+                <input type="submit" value="Apply Filters">
+                <a href="{{ url_for('offers.index') }}" style="margin-left: 8px; font-size: 13px; text-decoration: none; color: #555;">Reset</a>
+            </div>
+        </form>
+
+        <div style="border-top: 1px solid #ccc; width: 100%; margin-top: 10px; padding-top: 10px;">
+            <form action="{{ url_for('offers.update_settings') }}" method="POST" style="display: flex; gap: 8px; align-items: center; margin: 0; font-size: 13px;">
+                <label for="default-state-select" style="display: inline; margin: 0;">Change Default Search State:</label>
+                <select name="default_state" id="default-state-select" style="max-width: 80px; display: inline-block;">
+                    {% for state in states %}
+                    <option value="{{ state }}" {% if state == default_state %}selected{% endif %}>{{ state }}</option>
+                    {% endfor %}
+                </select>
+                <input type="submit" value="Save Default" style="padding: 2px 8px; font-size: 11px;">
+                <span class="muted">(Current default is <strong>{{ default_state }}</strong>)</span>
+            </form>
+        </div>
+    </div>
+
+    <!-- Offers List -->
+    <table class="data">
+        <thead>
+            <tr>
+                <th style="width: 10%;" class="sortable">Bank</th>
+                <th style="width: 20%;" class="sortable">Product Name</th>
+                <th style="width: 7%;" class="sortable num">Bonus</th>
+                <th style="width: 8%;" class="sortable">Class</th>
+                <th style="width: 8%;" class="sortable">Type</th>
+                <th style="width: 10%;" class="sortable num">ROI (APR)</th>
+                <th style="width: 8%;" class="sortable">Status</th>
+                <th style="width: 16%;">Requirements</th>
+                <th style="width: 5%;" class="sortable">States</th>
+                <th style="width: 3%;" class="sortable">Pri</th>
+                <th style="width: 5%;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for offer in offers %}
+            <tr {% if not offer.is_active %}style="opacity: 0.5;"{% endif %}>
+                <td data-sort-value="{{ offer.bank_name|lower }}">
+                    <strong>{{ offer.bank_name }}</strong>
+                    {% if offer.is_referral %}
+                        <div style="font-size: 10px; margin-top: 2px;">
+                            <span style="color: #06c; font-weight: bold;">[Referral]</span>
+                        </div>
+                    {% endif %}
+                    {% if offer.bank_rule %}
+                        <div style="font-size: 10px; margin-top: 2px;">
+                            {% if offer.bank_rule.chex_is_sensitive == True %}
+                                <span style="color: #c44; font-weight: bold;">[Chex Sensitive]</span>
+                            {% elif offer.bank_rule.chex_is_sensitive == False %}
+                                <span style="color: #4a4; font-weight: bold;">[Chex OK]</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <div style="font-size: 10px; margin-top: 2px;" title="{{ offer.verification_notes or 'Not yet verified' }}">
+                        {% if offer.verification_status == 'verified' %}
+                            <span style="color: #4a4;">[&#10003; Verified]</span>
+                        {% elif offer.verification_status == 'discrepancy' %}
+                            <span style="color: #c44; font-weight: bold;">[! Review]</span>
+                        {% elif offer.verification_status == 'stale' %}
+                            <span style="color: #d80;">[~ Stale]</span>
+                        {% else %}
+                            <span style="color: #888;">[? Unverified]</span>
+                        {% endif %}
+                    </div>
+                </td>
+                <td data-sort-value="{{ offer.product_name|lower }}">
+                    {{ offer.product_name }}
+                    <div class="muted">
+                        {% if offer.application_url %}
+                        <a href="{{ offer.application_url }}" target="_blank">Direct Link</a>
+                        {% endif %}
+                        {% if offer.source_url %}
+                        {% if offer.application_url %} | {% endif %}
+                        <a href="{{ offer.source_url }}" target="_blank">Doctor of Credit</a>
+                        {% endif %}
+                    </div>
+                </td>
+                <td class="num" data-sort-value="{{ offer.bonus_amount }}"><strong>${{ "{:,.0f}".format(offer.bonus_amount) }}</strong></td>
+                <td data-sort-value="{{ offer.offer_class|lower }}">{{ offer.offer_class }}</td>
+                <td data-sort-value="{{ offer.account_type|lower }}">{{ offer.account_type|replace('business_', '')|replace('_', ' ')|title }}</td>
+                <td class="num" data-sort-value="{{ offer.simple_roi if offer.simple_roi is not none else 999999 }}">
+                    {% if offer.simple_roi is not none %}
+                        <strong>{{ "{:.1f}%".format(offer.simple_roi) }}</strong>
+                        <div class="muted" title="Annualized APR">{{ "{:.0f}% APR".format(offer.annualized_roi) }}</div>
+                    {% else %}
+                        <span class="muted" title="No deposit lockup required">No Lockup</span>
+                    {% endif %}
+                </td>
+                <td data-sort-value="{% if offer.attempt_status_summary == 'Completed' %}3{% elif offer.attempt_status_summary == 'In Progress' %}2{% elif offer.attempt_status_summary == 'Planned' %}1{% else %}0{% endif %}">
+                    {% if offer.attempt_status_summary == 'Completed' %}
+                        <span style="color: green; font-weight: bold;">✓ Done</span>
+                    {% elif offer.attempt_status_summary == 'In Progress' %}
+                        <span style="color: #d80; font-weight: bold;">⏳ Active</span>
+                    {% elif offer.attempt_status_summary == 'Planned' %}
+                        <span style="color: #666;">📋 Planned</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ offer.requirement_summary }}</td>
+                <td data-sort-value="{{ offer.states_eligible|lower }}">{{ offer.states_eligible }}</td>
+                <td data-sort-value="{{ offer.my_priority }}">{{ offer.my_priority }}</td>
+                <td>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <a href="{{ url_for('attempts.add', offer_id=offer.id) }}" style="font-weight: bold;">Start</a>
+                        <a href="{{ url_for('offers.edit', id=offer.id) }}">Edit</a>
+                        <form action="{{ url_for('offers.toggle_active', id=offer.id) }}" method="POST" style="margin: 0; display: inline;">
+                            <input type="submit" value="{% if offer.is_active %}Deact{% else %}Act{% endif %}" style="padding: 2px 6px; font-size: 11px; margin: 0; background: none; border: 1px solid #ccc;">
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="11" class="muted" style="text-align: center; padding: 24px;">No offers found matching these criteria.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.querySelector('table.data');
+    if (!table) return;
+
+    const headers = table.querySelectorAll('thead th.sortable');
+    const tbody = table.querySelector('tbody');
+
+    headers.forEach((header) => {
+        header.addEventListener('click', function() {
+            const isAsc = header.classList.contains('sort-asc');
+            const index = Array.from(header.parentNode.children).indexOf(header);
+            
+            // Reset all header classes
+            headers.forEach(h => {
+                h.classList.remove('sort-asc', 'sort-desc');
+            });
+
+            // Set new class
+            const direction = isAsc ? 'sort-desc' : 'sort-asc';
+            header.classList.add(direction);
+
+            // Sort rows
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            // Filter out 'No offers found' row if it exists
+            const filteredRows = rows.filter(row => row.cells.length > 1);
+
+            filteredRows.sort((rowA, rowB) => {
+                const cellA = rowA.cells[index];
+                const cellB = rowB.cells[index];
+
+                if (!cellA || !cellB) return 0;
+
+                const valA = cellA.getAttribute('data-sort-value') !== null 
+                    ? cellA.getAttribute('data-sort-value') 
+                    : cellA.textContent.trim();
+                const valB = cellB.getAttribute('data-sort-value') !== null 
+                    ? cellB.getAttribute('data-sort-value') 
+                    : cellB.textContent.trim();
+
+                const numA = Number(valA);
+                const numB = Number(valB);
+
+                if (!isNaN(numA) && !isNaN(numB)) {
+                    return isAsc ? numB - numA : numA - numB;
+                }
+
+                return isAsc 
+                    ? valB.localeCompare(valA) 
+                    : valA.localeCompare(valB);
+            });
+
+            // Re-append sorted rows to tbody
+            filteredRows.forEach(row => tbody.appendChild(row));
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Attempts — Bank Bonus Tracker{% endblock %}
+
+{% block content %}
+<section>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h1>Bonus Attempts</h1>
+        <a href="{{ url_for('attempts.add') }}"><button>+ New Attempt</button></a>
+    </div>
+
+    <!-- Quick Stats Summary -->
+    <div style="display: flex; gap: 24px; background: #f9f9f9; padding: 12px; border: 1px solid #ddd; margin-bottom: 16px; font-size: 13px;">
+        <div>Total Attempts: <strong>{{ total_attempts }}</strong></div>
+        <div>Active: <strong>{{ active_count }}</strong></div>
+        <div>Completed: <strong>{{ completed_count }}</strong></div>
+    </div>
+
+    <table class="data">
+        <thead>
+            <tr>
+                <th style="width: 15%;">Bank</th>
+                <th style="width: 20%;">Product</th>
+                <th style="width: 8%;" class="num">Bonus</th>
+                <th style="width: 12%;">Status</th>
+                <th style="width: 10%;">Applied</th>
+                <th style="width: 10%;">Opened</th>
+                <th style="width: 10%;">Est/Act Payout</th>
+                <th style="width: 15%;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for attempt in attempts %}
+            {% set has_urgent = attempt.events|selectattr('is_urgent')|list|length > 0 %}
+            {% set has_soon = attempt.events|selectattr('is_soon')|list|length > 0 %}
+            <tr class="{% if has_urgent %}urgent{% elif has_soon %}soon{% endif %}" {% if attempt.status in ('closed', 'failed', 'abandoned') %}style="opacity: 0.6;"{% endif %}>
+                <td><strong>{{ attempt.offer.bank_name }}</strong></td>
+                <td>{{ attempt.offer.product_name }}</td>
+                <td class="num"><strong>${{ "{:,.0f}".format(attempt.offer.bonus_amount) }}</strong></td>
+                <td>
+                    <span style="font-family: monospace; font-size: 12px; padding: 2px 4px; border: 1px solid #ccc; background: #fff;">
+                        {{ attempt.status|replace('_', ' ')|upper }}
+                    </span>
+                </td>
+                <td>{{ attempt.application_date.strftime('%Y-%m-%d') if attempt.application_date else '—' }}</td>
+                <td>{{ attempt.account_opened_date.strftime('%Y-%m-%d') if attempt.account_opened_date else '—' }}</td>
+                <td>
+                    {% if attempt.actual_payout_date %}
+                        <span style="color: green; font-weight: bold;">Paid: {{ attempt.actual_payout_date.strftime('%Y-%m-%d') }}</span>
+                    {% elif attempt.provisional_payout_date %}
+                        Est: {{ attempt.provisional_payout_date.strftime('%Y-%m-%d') }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('attempts.detail', id=attempt.id) }}" style="font-weight: bold;">Details & Edit</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="muted" style="text-align: center; padding: 24px;">No attempts logged yet. Go to <a href="{{ url_for('offers.index') }}">Offers Catalog</a> or click "+ New Attempt" above to start.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Report {{ year }} — Bank Bonus Tracker{% endblock %}
+
+{% block content %}
+<div style="display: flex; gap: 24px; flex-wrap: wrap;">
+    <!-- Sidebar Navigation for Years -->
+    <div style="flex: 0.5; min-width: 150px; border-right: 1px solid #ddd; padding-right: 16px;">
+        <h3 style="margin-top: 0; font-size: 14px; text-transform: uppercase; color: #555;">Tax Years</h3>
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            {% for y in available_years %}
+            <li style="margin-bottom: 8px;">
+                <a href="{{ url_for('tax.report', year=y) }}" style="font-size: 14px; {% if y == year %}font-weight: bold; text-decoration: underline; color: #000;{% endif %}">
+                    Tax Year {{ y }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- Main Tax Report Area -->
+    <div style="flex: 2.5; min-width: 300px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid #ccc; padding-bottom: 8px;">
+            <div>
+                <h1 style="margin: 0;">Tax Year {{ year }} Reconciliation</h1>
+                <p class="muted" style="margin: 4px 0 0 0;">Reconcile bank bonus payouts against 1099-INT forms received for tax reporting.</p>
+            </div>
+            <div>
+                <a href="{{ url_for('tax.export_csv', year=year) }}"><button>Export CSV</button></a>
+            </div>
+        </div>
+
+        <!-- Quick Summary Table -->
+        <table class="stats" style="margin-bottom: 24px; border: 1px solid #ddd; background: #fafafa;">
+            <tbody>
+                <tr>
+                    <td class="label">Gross Paid Bonuses:</td>
+                    <td class="num">${{ "{:,.2f}".format(total_received) }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Total Fees Paid:</td>
+                    <td class="num">${{ "{:,.2f}".format(total_fees) }}</td>
+                </tr>
+                <tr style="border-top: 1px solid #ccc; font-weight: bold;">
+                    <td class="label">Net Interest Income:</td>
+                    <td class="num" style="color: green;">${{ "{:,.2f}".format(net_earnings) }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Missing 1099-INT Forms:</td>
+                    <td class="num" style="{% if missing_forms > 0 %}color: #c00; font-weight: bold;{% endif %}">{{ missing_forms }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Paid Payouts Listing -->
+        <h2>Received Bonuses & 1099-INTs</h2>
+        <table class="data">
+            <thead>
+                <tr>
+                    <th style="width: 20%;">Bank Name</th>
+                    <th style="width: 20%;">Product Name</th>
+                    <th style="width: 8%;">Last 4</th>
+                    <th style="width: 12%;" class="num">Bonus Paid</th>
+                    <th style="width: 10%;" class="num">Fees</th>
+                    <th style="width: 12%;">Payout Date</th>
+                    <th style="width: 28%;">1099-INT Tax Form Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in attempts %}
+                <tr>
+                    <td><strong>{{ a.offer.bank_name }}</strong></td>
+                    <td>
+                        {{ a.offer.product_name }}
+                        <div class="muted"><a href="{{ url_for('attempts.detail', id=a.id) }}">Edit Attempt</a></div>
+                    </td>
+                    <td>{{ a.account_number_last4 or '—' }}</td>
+                    <td class="num" style="font-weight: bold; color: green;">${{ "{:,.2f}".format(a.actual_bonus_received) }}</td>
+                    <td class="num" style="color: #666;">${{ "{:,.2f}".format(a.fees_paid) }}</td>
+                    <td>{{ a.actual_payout_date.strftime('%Y-%m-%d') if a.actual_payout_date else '—' }}</td>
+                    <td>
+                        {% if a.tax_form_path %}
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="color: #4a4; font-weight: bold;">✓ Stored</span>
+                                <a href="{{ url_for('attempts.download_tax_form', id=a.id) }}" target="_blank" style="font-size: 11px;">[Download PDF/Img]</a>
+                            </div>
+                            <!-- Inline re-upload option -->
+                            <form action="{{ url_for('attempts.upload_tax', id=a.id) }}" method="POST" enctype="multipart/form-data" style="margin: 4px 0 0 0; display: flex; gap: 4px; align-items: center;">
+                                <input type="file" name="tax_form" accept=".pdf,.png,.jpg,.jpeg" required style="font-size: 10px; width: 120px;">
+                                <input type="submit" value="Replace" style="padding: 1px 4px; font-size: 9px; margin: 0;">
+                            </form>
+                        {% else %}
+                            <div style="color: #c00; font-weight: bold; margin-bottom: 4px;">⚠ Missing 1099-INT</div>
+                            <form action="{{ url_for('attempts.upload_tax', id=a.id) }}" method="POST" enctype="multipart/form-data" style="margin: 0; display: flex; gap: 4px; align-items: center;">
+                                <input type="file" name="tax_form" accept=".pdf,.png,.jpg,.jpeg" required style="font-size: 10px; width: 120px;">
+                                <input type="submit" value="Upload" style="padding: 1px 4px; font-size: 9px; margin: 0;">
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="muted" style="text-align: center; padding: 24px;">No payouts recorded for Tax Year {{ year }} yet. Set the "Actual Payout Date" and "Actual Payout Received" on a meeting-requirements attempt to record a tax payout.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

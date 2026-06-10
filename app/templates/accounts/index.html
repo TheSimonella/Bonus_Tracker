@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Accounts — Bank Bonus Tracker{% endblock %}
+
+{% block content %}
+<section>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h1>Account Balances & Credentials</h1>
+        <div style="font-size: 16px; background: #eef; padding: 6px 12px; border: 1px solid #ccf;">
+            Total Cash Position: <strong>${{ "{:,.2f}".format(total_balance) }}</strong>
+        </div>
+    </div>
+
+    <!-- Active Accounts Table -->
+    <h2>Active Open Accounts</h2>
+    <table class="data">
+        <thead>
+            <tr>
+                <th style="width: 15%;">Bank / Purpose</th>
+                <th style="width: 10%;">Type</th>
+                <th style="width: 8%;">Last 4</th>
+                <th style="width: 12%;">Current Balance</th>
+                <th style="width: 15%;">Credentials</th>
+                <th style="width: 25%;">Notes</th>
+                <th style="width: 15%;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for account in active_accounts %}
+            <tr>
+                <form action="{{ url_for('accounts.update', id=account.id) }}" method="POST" style="margin: 0;">
+                    <td>
+                        <strong>{{ account.bank_name }}</strong>
+                        {% if account.purpose %}
+                        <div class="muted">{{ account.purpose }}</div>
+                        {% endif %}
+                        {% if account.attempt %}
+                        <div class="muted"><a href="{{ url_for('attempts.detail', id=account.attempt.id) }}">View Attempt</a></div>
+                        {% endif %}
+                    </td>
+                    <td>{{ account.account_type|replace('_', ' ')|title }}</td>
+                    <td>{{ account.last4 or '—' }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 4px;">
+                            <span>$</span>
+                            <input type="number" name="current_balance" step="0.01" value="{{ account.current_balance if account.current_balance is not none else '0.00' }}" style="width: 90px; padding: 2px 4px; font-size: 12px; max-width: 100%;">
+                        </div>
+                        <div class="muted" style="font-size: 10px; margin-top: 2px;">
+                            Updated: {{ account.balance_updated_at.strftime('%Y-%m-%d %H:%M') if account.balance_updated_at else 'never' }}
+                        </div>
+                    </td>
+                    <td>
+                        <input type="text" name="login_username_hint" placeholder="User hint" value="{{ account.login_username_hint or '' }}" style="width: 100%; padding: 2px 4px; font-size: 11px; margin-bottom: 4px;">
+                        {% if account.login_url %}
+                        <a href="{{ account.login_url }}" target="_blank" style="font-size: 11px;">Login Link</a>
+                        {% endif %}
+                        <input type="text" name="login_url" placeholder="Login URL" value="{{ account.login_url or '' }}" style="width: 100%; padding: 2px 4px; font-size: 11px;">
+                    </td>
+                    <td>
+                        <textarea name="notes" placeholder="Notes (login tips, fee avoidance requirements)" style="width: 100%; min-height: 40px; padding: 2px 4px; font-size: 12px; margin: 0;">{{ account.notes or '' }}</textarea>
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <input type="submit" value="Save Changes" style="padding: 2px 6px; font-size: 11px; margin: 0; width: 100%;">
+                            <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 11px;">
+                                <input type="checkbox" name="toggle_active" value="y"> Close Account
+                            </label>
+                        </div>
+                    </td>
+                </form>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="muted" style="text-align: center; padding: 24px;">No active open accounts. Open attempts will create account entries automatically, or use the form below to add one.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section style="display: flex; gap: 24px; flex-wrap: wrap; margin-top: 32px;">
+    <!-- Add Standalone Account Form -->
+    <div style="flex: 1; min-width: 300px; border: 1px solid #ccc; padding: 16px; background: #fafafa;">
+        <h3 style="margin-top: 0; font-size: 15px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Add Standalone Bank Account</h3>
+        <p class="muted">Add an account that is not linked to any active bonus track (e.g. your primary checking or hub accounts).</p>
+        
+        <form action="{{ url_for('accounts.index') }}" method="POST" style="margin: 0;">
+            <input type="hidden" name="action" value="add">
+            
+            <label for="bank_name">Bank Name *</label>
+            <input type="text" id="bank_name" name="bank_name" required>
+
+            <div style="display: flex; gap: 12px; margin-top: 8px;">
+                <div style="flex: 1;">
+                    <label for="account_type">Account Type *</label>
+                    <select id="account_type" name="account_type" required>
+                        {% for type in account_types %}
+                        <option value="{{ type }}">{{ type|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label for="last4">Last 4 Digits</label>
+                    <input type="text" id="last4" name="last4" maxlength="4">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 8px;">
+                <div style="flex: 1;">
+                    <label for="current_balance">Initial Balance ($)</label>
+                    <input type="number" id="current_balance" name="current_balance" step="0.01" value="0.00">
+                </div>
+                <div style="flex: 1;">
+                    <label for="opened_date">Opened Date</label>
+                    <input type="date" id="opened_date" name="opened_date">
+                </div>
+            </div>
+
+            <label for="login_url">Login URL</label>
+            <input type="url" id="login_url" name="login_url" placeholder="https://bank.com/login">
+
+            <label for="login_username_hint">Username Hint / Email Used</label>
+            <input type="text" id="login_username_hint" name="login_username_hint" placeholder="e.g. username_stub or salaes...">
+
+            <label for="purpose">Purpose</label>
+            <input type="text" id="purpose" name="purpose" placeholder="e.g. Hub / Primary / Savings">
+
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes"></textarea>
+
+            <div style="margin-top: 12px;">
+                <input type="submit" value="Add Account">
+            </div>
+        </form>
+    </div>
+
+    <!-- Closed Accounts List -->
+    <div style="flex: 1.5; min-width: 300px; border: 1px solid #ccc; padding: 16px; background: #fafafa;">
+        <h3 style="margin-top: 0; font-size: 15px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Closed Accounts History</h3>
+        <table class="data" style="font-size: 12px;">
+            <thead>
+                <tr>
+                    <th>Bank</th>
+                    <th>Type</th>
+                    <th>Last 4</th>
+                    <th>Opened</th>
+                    <th>Closed</th>
+                    <th>Reopen</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in closed_accounts %}
+                <tr>
+                    <td>
+                        <strong>{{ account.bank_name }}</strong>
+                        {% if account.purpose %}
+                        <div class="muted">{{ account.purpose }}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ account.account_type|replace('_', ' ')|title }}</td>
+                    <td>{{ account.last4 or '—' }}</td>
+                    <td>{{ account.opened_date.strftime('%Y-%m-%d') if account.opened_date else '—' }}</td>
+                    <td>{{ account.closed_date.strftime('%Y-%m-%d') if account.closed_date else '—' }}</td>
+                    <td>
+                        <form action="{{ url_for('accounts.update', id=account.id) }}" method="POST" style="margin: 0;">
+                            <input type="hidden" name="toggle_active" value="y">
+                            <input type="submit" value="Reopen" style="font-size: 9px; padding: 1px 4px; margin: 0;">
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="muted" style="text-align: center; padding: 16px;">No closed accounts in history.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
